@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tree Mappers</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fraunces:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#f2f4f2;
+  --card:#ffffff;
+  --green:#1a3a24;
+  --green-mid:#2d5a3d;
+  --green-light:#e8f0ea;
+  --accent:#3a8c52;
+  --gold:#b8861e;
+  --text:#0f1a12;
+  --text2:#4a5e52;
+  --text3:#9aada0;
+  --border:#e4ebe5;
+  --nav-h:68px;
+  --head-h:54px;
+  --radius:16px;
+  --shadow:0 1px 3px rgba(0,0,0,0.07),0 4px 12px rgba(0,0,0,0.05);
+  --shadow-lg:0 8px 24px rgba(0,0,0,0.10);
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+
+/* ── TOP BAR ── */
+.top-bar{position:fixed;top:0;left:0;right:0;height:var(--head-h);background:var(--card);z-index:200;display:flex;align-items:center;padding:0 18px;gap:12px;}
+.top-bar-logo{display:flex;align-items:center;gap:9px;flex:1;}
+.top-bar-leaf{width:32px;height:32px;background:var(--green);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.top-bar-name{font-family:'Fraunces',serif;font-size:17px;font-weight:700;color:var(--text);letter-spacing:-0.3px;}
+.top-bar-name span{color:var(--accent);}
+.top-bar-av{width:32px;height:32px;border-radius:50%;background:var(--green-light);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--green);cursor:pointer;flex-shrink:0;}
+
+/* ── BOTTOM NAV ── */
+.bot-nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;z-index:200;height:var(--nav-h);padding-bottom:env(safe-area-inset-bottom);}
+.nav-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;flex:1;border:none;background:none;color:var(--text3);font-family:'Inter',sans-serif;padding:6px 0;transition:color .15s;}
+.nav-tab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s;}
+.nav-tab span{font-size:10px;font-weight:500;letter-spacing:0.1px;}
+.nav-tab.active{color:var(--green);}
+.nav-tab.active svg{stroke:var(--green);}
+.nav-fab{width:48px;height:48px;background:var(--green);border-radius:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;box-shadow:0 4px 14px rgba(26,58,36,0.35);margin-top:-6px;transition:transform .15s;}
+.nav-fab:active{transform:scale(0.95);}
+.nav-fab svg{width:22px;height:22px;stroke:white;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* ── PAGES ── */
+.page{position:fixed;top:var(--head-h);left:0;right:0;bottom:var(--nav-h);overflow-y:auto;overflow-x:hidden;display:none;-webkit-overflow-scrolling:touch;background:var(--bg);}
+.page.active{display:block;}
+#map-page{display:block;}
+
+/* ── SECTION HEADER ── */
+.section-hd{padding:16px 18px 8px;background:var(--card);border-bottom:1px solid var(--border);}
+.section-hd-row{display:flex;align-items:center;justify-content:space-between;}
+.section-title{font-family:'Fraunces',serif;font-size:20px;font-weight:700;letter-spacing:-0.3px;}
+.section-sub{font-size:12px;color:var(--text3);margin-top:2px;}
+
+/* ── CHIPS ── */
+.chips-wrap{background:var(--card);padding:10px 18px;border-bottom:1px solid var(--border);}
+.chips-label{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:7px;}
+.chips-row{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;}
+.chips-row::-webkit-scrollbar{display:none;}
+.chip{flex-shrink:0;padding:6px 13px;border-radius:20px;font-size:12px;font-weight:500;border:1.5px solid var(--border);color:var(--text2);background:var(--card);cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;white-space:nowrap;}
+.chip.active{background:var(--green);border-color:var(--green);color:#fff;font-weight:600;}
+.chip.dragging{opacity:0.4;transform:scale(0.94);transition:none;}
+.chip{touch-action:pan-y;}
+
+/* ── MAP ── */
+#main-map{height:220px;width:100%;}
+.leaflet-control-attribution{display:none!important;}
+.tree-pin{background:transparent!important;border:none!important;}
+
+/* ── SEARCH ── */
+.search-wrap{padding:10px 18px;background:var(--bg);display:flex;gap:9px;align-items:center;}
+.search-input{flex:1;background:var(--card);border:1.5px solid var(--border);border-radius:11px;padding:10px 14px;color:var(--text);font-family:'Inter',sans-serif;font-size:14px;outline:none;transition:border-color .15s;}
+.search-input:focus{border-color:var(--green);}
+.search-input::placeholder{color:var(--text3);}
+
+/* ── TREE LIST ── */
+.tree-list{padding:8px 18px 16px;}
+.tree-card{background:var(--card);border-radius:var(--radius);padding:14px;display:flex;gap:13px;align-items:center;margin-bottom:10px;cursor:pointer;box-shadow:var(--shadow);transition:transform .1s;}
+.tree-card:active{transform:scale(0.98);}
+.tree-thumb{width:60px;height:60px;border-radius:12px;object-fit:cover;background:var(--green-light);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;}
+.tree-thumb img{width:100%;height:100%;object-fit:cover;border-radius:12px;}
+.tree-info{flex:1;min-width:0;}
+.tree-name-row{display:flex;align-items:center;gap:6px;margin-bottom:2px;}
+.tree-name{font-family:'Fraunces',serif;font-size:17px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.priv-badge{font-size:9px;font-weight:600;padding:2px 6px;border-radius:5px;background:#fff7e0;color:var(--gold);border:1px solid #f0dd9a;flex-shrink:0;}
+.tree-sci{font-size:11px;color:var(--text3);font-style:italic;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tree-tags{display:flex;gap:5px;}
+.ttag{font-size:10px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--green-light);color:var(--green-mid);}
+.tree-chevron{color:var(--border);flex-shrink:0;}
+.tree-chevron svg{width:16px;height:16px;stroke:var(--text3);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+
+/* ── ADD TREE PAGE ── */
+.form-wrap{padding:20px 18px 40px;}
+.form-page-title{font-family:'Fraunces',serif;font-size:22px;font-weight:700;margin-bottom:4px;letter-spacing:-0.3px;}
+.form-page-sub{font-size:13px;color:var(--text3);margin-bottom:22px;line-height:1.5;}
+.form-group{margin-bottom:15px;}
+.form-label{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin-bottom:7px;display:block;}
+.form-input,.form-select,.form-textarea{width:100%;padding:12px 14px;background:var(--card);border:1.5px solid var(--border);border-radius:11px;color:var(--text);font-family:'Inter',sans-serif;font-size:14px;outline:none;transition:border .15s;-webkit-appearance:none;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--green);}
+.form-textarea{min-height:80px;resize:none;}
+.photo-upload{width:100%;height:110px;background:var(--card);border:2px dashed var(--border);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:var(--text3);font-size:13px;transition:border-color .15s;}
+.photo-upload:active{border-color:var(--green);}
+.photo-upload-icon{font-size:28px;}
+.vis-toggle{display:flex;gap:8px;}
+.vis-btn{flex:1;padding:11px;border-radius:11px;font-size:13px;font-weight:600;border:1.5px solid var(--border);background:var(--card);color:var(--text2);cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;}
+.vis-btn.active{background:var(--green);border-color:var(--green);color:white;}
+.btn-submit{width:100%;padding:15px;background:var(--green);color:white;border:none;border-radius:13px;font-family:'Inter',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px;box-shadow:0 4px 16px rgba(26,58,36,0.28);letter-spacing:0.2px;}
+.loc-row{display:flex;gap:8px;align-items:center;}
+.btn-loc{background:var(--green);color:white;border:none;border-radius:11px;padding:12px 14px;font-size:18px;cursor:pointer;flex-shrink:0;}
+
+/* ── GROUPS PAGE ── */
+.groups-wrap{padding:16px 18px;}
+.page-title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.page-big-title{font-family:'Fraunces',serif;font-size:22px;font-weight:700;letter-spacing:-0.3px;}
+.btn-new{background:var(--green);color:white;border:none;border-radius:10px;padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
+.group-card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:10px;cursor:pointer;box-shadow:var(--shadow);transition:transform .1s;}
+.group-card:active{transform:scale(0.98);}
+.gc-top{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.gc-emoji{width:48px;height:48px;background:var(--green-light);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+.gc-name{font-family:'Fraunces',serif;font-size:17px;font-weight:700;letter-spacing:-0.2px;}
+.gc-desc{font-size:12px;color:var(--text3);margin-top:2px;line-height:1.4;}
+.gc-footer{display:flex;align-items:center;justify-content:space-between;}
+.gc-role{font-size:10px;font-weight:700;padding:3px 9px;border-radius:6px;letter-spacing:.3px;text-transform:uppercase;}
+.gc-role.admin{background:var(--green-light);color:var(--green-mid);}
+.gc-role.member{background:#f0f0f0;color:var(--text3);}
+.gc-arr svg{width:16px;height:16px;stroke:var(--text3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* ── PROFILE PAGE ── */
+.profile-hero{background:var(--card);padding:28px 18px 20px;text-align:center;border-bottom:1px solid var(--border);}
+.profile-av-lg{width:68px;height:68px;border-radius:22px;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:white;margin:0 auto 12px;}
+.profile-name-lg{font-family:'Fraunces',serif;font-size:20px;font-weight:700;letter-spacing:-0.3px;}
+.profile-email-lg{font-size:12px;color:var(--text3);margin-top:3px;}
+.profile-stats{display:flex;justify-content:center;gap:40px;margin-top:18px;}
+.pstat{text-align:center;}
+.pstat-val{font-family:'Fraunces',serif;font-size:26px;font-weight:700;color:var(--green);}
+.pstat-label{font-size:11px;color:var(--text3);margin-top:2px;font-weight:500;}
+.menu-section{padding:12px 18px 4px;}
+.menu-section-label{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:6px;}
+.menu-card{background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);margin-bottom:12px;}
+.menu-row{display:flex;align-items:center;gap:13px;padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;}
+.menu-row:last-child{border-bottom:none;}
+.menu-row:active{background:var(--bg);}
+.menu-icon-wrap{width:34px;height:34px;border-radius:10px;background:var(--green-light);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.menu-lbl{font-size:14px;font-weight:500;flex:1;}
+.menu-chev svg{width:15px;height:15px;stroke:var(--text3);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+.btn-logout{width:calc(100% - 36px);margin:8px 18px 24px;padding:13px;background:transparent;border:1.5px solid #f0c0c0;border-radius:12px;color:#c0403c;font-family:'Inter',sans-serif;font-size:14px;font-weight:600;cursor:pointer;}
+
+/* ── SHEET ── */
+.sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:300;display:none;align-items:flex-end;}
+.sheet-overlay.open{display:flex;}
+.sheet{background:var(--card);border-radius:22px 22px 0 0;width:100%;max-height:85vh;overflow-y:auto;padding-bottom:env(safe-area-inset-bottom);}
+.sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--border);margin:12px auto 0;}
+.sheet-img-wrap{position:relative;}
+.sheet-img{width:100%;height:200px;background:var(--green-light);display:flex;align-items:center;justify-content:center;font-size:56px;}
+.sheet-close{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.9);border:none;color:var(--text2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.12);}
+.sheet-body{padding:18px 18px 30px;}
+.sheet-name{font-family:'Fraunces',serif;font-size:24px;font-weight:700;letter-spacing:-0.3px;margin-bottom:2px;}
+.sheet-sci{font-size:13px;color:var(--text3);font-style:italic;margin-bottom:14px;}
+.sheet-tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px;}
+.stag{font-size:11px;font-weight:600;padding:4px 10px;border-radius:8px;background:var(--green-light);color:var(--green-mid);}
+.sheet-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);}
+.sheet-row:last-child{border-bottom:none;}
+.sheet-row-label{font-size:12px;color:var(--text3);}
+.sheet-row-val{font-size:13px;font-weight:600;text-align:right;max-width:60%;}
+
+/* ── LOADING / EMPTY ── */
+.loading-m{text-align:center;padding:48px 20px;color:var(--text3);font-size:14px;}
+.spinner-m{width:26px;height:26px;border:2.5px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 10px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="top-bar">
+  <div class="top-bar-logo">
+    <div class="top-bar-leaf">🌿</div>
+    <div class="top-bar-name"><span>Tree</span> Mappers</div>
+  </div>
+  <div class="top-bar-av" id="top-av" onclick="switchPage('profile',document.querySelectorAll('.nav-tab')[3])">?</div>
+</header>
+
+<!-- PAGES -->
+
+<!-- MAP PAGE -->
+<div class="page active" id="map-page">
+  <div class="chips-wrap">
+    <div class="chips-label">Species</div>
+    <div class="chips-row" id="species-chips">
+      <button class="chip active" onclick="filterSpecies(null,this)">All Trees</button>
+      <button class="chip" onclick="filterSpecies('Amaltas',this)">🌼 Amaltas</button>
+      <button class="chip" onclick="filterSpecies('Pilkhan',this)">🍃 Pilkhan</button>
+      <button class="chip" onclick="filterSpecies('Neem',this)">🌿 Neem</button>
+      <button class="chip" onclick="filterSpecies('Peepal',this)">🍀 Peepal</button>
+      <button class="chip" onclick="filterSpecies('Gulmohar',this)">🌸 Gulmohar</button>
+      <button class="chip" onclick="filterSpecies('Jamun',this)">🫐 Jamun</button>
+    </div>
+  </div>
+  <div class="chips-wrap" style="padding-top:8px;">
+    <div class="chips-label">Area</div>
+    <div class="chips-row" id="area-chips">
+      <button class="chip active" onclick="filterArea(null,this)">All Areas</button>
+      <button class="chip" onclick="filterArea('Jor Bagh',this)">Jor Bagh</button>
+      <button class="chip" onclick="filterArea('Lodhi Colony',this)">Lodhi Colony</button>
+      <button class="chip" onclick="filterArea('Central Delhi',this)">Central Delhi</button>
+      <button class="chip" onclick="filterArea('South Delhi',this)">South Delhi</button>
+    </div>
+  </div>
+  <div id="main-map"></div>
+  <div class="search-wrap">
+    <input class="search-input" placeholder="Search trees..." oninput="searchTrees(this.value)">
+  </div>
+  <div class="tree-list" id="tree-list">
+    <div class="loading-m"><div class="spinner-m"></div>Loading trees...</div>
+  </div>
+</div>
+
+<!-- ADD TREE PAGE -->
+<div class="page" id="add-page">
+  <div class="form-wrap">
+    <div class="form-page-title">Log a Tree</div>
+    <div class="form-page-sub">Add a tree you've spotted in your neighbourhood.</div>
+    <div class="form-group">
+      <label class="form-label">Photo</label>
+      <div class="photo-upload" onclick="document.getElementById('photo-input').click()">
+        <div class="photo-upload-icon" id="photo-icon">📷</div>
+        <span id="photo-text">Tap to add photo</span>
+      </div>
+      <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="previewPhoto(this)">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Species</label>
+      <select class="form-select" id="add-species">
+        <option value="">Select species</option>
+        <option>Neem</option><option>Peepal</option><option>Gulmohar</option>
+        <option>Jamun</option><option>Amaltas</option><option>Ashoka</option>
+        <option>Arjun</option><option>Pilkhan</option><option>Bargad</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Scientific Name</label>
+      <input class="form-input" id="add-sci" placeholder="e.g. Azadirachta indica">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Trunk Diameter (cm)</label>
+      <input class="form-input" type="number" id="add-trunk" placeholder="e.g. 45">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Condition</label>
+      <select class="form-select" id="add-condition">
+        <option>Good</option><option>Fair</option><option>Poor</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Location</label>
+      <div class="loc-row">
+        <input class="form-input" id="add-lat" placeholder="Latitude" readonly style="flex:1">
+        <input class="form-input" id="add-lng" placeholder="Longitude" readonly style="flex:1">
+        <button onclick="getLocation()" class="btn-loc">📍</button>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:5px">Tap 📍 to use your current location</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes</label>
+      <textarea class="form-textarea" id="add-notes" placeholder="Any observations about this tree..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Visibility</label>
+      <div class="vis-toggle">
+        <button class="vis-btn active" id="vis-pub" onclick="setVis('public',this)">🌍 Public</button>
+        <button class="vis-btn" id="vis-priv" onclick="setVis('private',this)">🔒 Private</button>
+      </div>
+    </div>
+    <button class="btn-submit" onclick="submitTree()">Add Tree</button>
+  </div>
+</div>
+
+<!-- GROUPS PAGE -->
+<div class="page" id="groups-page">
+  <div class="groups-wrap">
+    <div class="page-title-row">
+      <div>
+        <div class="page-big-title">My Groups</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:2px">Collaborate with your community</div>
+      </div>
+      <button class="btn-new" onclick="openCreateGroup()">+ New</button>
+    </div>
+    <div id="groups-list-m"><div class="loading-m"><div class="spinner-m"></div>Loading...</div></div>
+  </div>
+</div>
+
+<!-- PROFILE PAGE -->
+<div class="page" id="profile-page">
+  <div class="profile-hero">
+    <div class="profile-av-lg" id="prof-av">?</div>
+    <div class="profile-name-lg" id="prof-name">Sign in</div>
+    <div class="profile-email-lg" id="prof-email">to see your profile</div>
+    <div class="profile-stats">
+      <div class="pstat"><div class="pstat-val" id="prof-trees">0</div><div class="pstat-label">Trees Added</div></div>
+      <div class="pstat"><div class="pstat-val" id="prof-groups">0</div><div class="pstat-label">Groups</div></div>
+    </div>
+  </div>
+  <div class="menu-section">
+    <div class="menu-section-label">Actions</div>
+    <div class="menu-card">
+      <div class="menu-row" onclick="switchPage('add',null)">
+        <div class="menu-icon-wrap">🌱</div><div class="menu-lbl">Add a Tree</div>
+        <div class="menu-chev"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="menu-row" onclick="window.location.href='groups.html'">
+        <div class="menu-icon-wrap">👥</div><div class="menu-lbl">My Groups</div>
+        <div class="menu-chev"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="menu-row" onclick="window.location.href='identify.html'">
+        <div class="menu-icon-wrap">🔬</div><div class="menu-lbl">Identify a Tree</div>
+        <div class="menu-chev"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+    </div>
+    <div class="menu-section-label">Account</div>
+    <div class="menu-card">
+      <div class="menu-row" onclick="window.location.href='reset-password.html'">
+        <div class="menu-icon-wrap">🔑</div><div class="menu-lbl">Change Password</div>
+        <div class="menu-chev"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="menu-row">
+        <div class="menu-icon-wrap">ℹ️</div><div class="menu-lbl">About Tree Mappers</div>
+        <div class="menu-chev"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+    </div>
+  </div>
+  <button class="btn-logout" id="logout-btn" onclick="handleAuth()">Sign In</button>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bot-nav">
+  <button class="nav-tab active" onclick="switchPage('map',this)">
+    <svg viewBox="0 0 24 24"><polygon points="3,6 9,3 15,6 21,3 21,18 15,21 9,18 3,21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+    <span>Map</span>
+  </button>
+  <button class="nav-tab" onclick="switchPage('groups',this)">
+    <svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
+    <span>Groups</span>
+  </button>
+  <div class="nav-fab" onclick="switchPage('add',null)">
+    <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </div>
+  <button class="nav-tab" onclick="window.location.href='identify.html'">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <span>Identify</span>
+  </button>
+  <button class="nav-tab" onclick="switchPage('profile',this)">
+    <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>Profile</span>
+  </button>
+</nav>
+
+<!-- TREE DETAIL SHEET -->
+<div class="sheet-overlay" id="sheet-overlay" onclick="closeSheet(event)">
+  <div class="sheet" id="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-img-wrap">
+      <div id="sheet-img" class="sheet-img">🌳</div>
+      <button class="sheet-close" onclick="closeSheet()">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="sheet-name" id="sheet-name"></div>
+      <div class="sheet-sci" id="sheet-sci"></div>
+      <div class="sheet-tags" id="sheet-tags"></div>
+      <div id="sheet-rows"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SURL='https://dcciktuwyjrvkynmxdjn.supabase.co';
+const SKEY='sb_publishable_P7huX1OveJrk5zvTYufakw_KlOmJ8JW';
+const SB=supabase.createClient(SURL,SKEY);
+const SP={'Neem':'🌿','Peepal':'🍀','Gulmohar':'🌸','Jamun':'🫐','Amaltas':'🌼','Ashoka':'🌲','Arjun':'🪵','Pilkhan':'🍃','Bargad':'🌳'};
+const SC={'Neem':'#4a8c3f','Peepal':'#8c6a3f','Gulmohar':'#c94e2a','Jamun':'#5a2d82','Amaltas':'#c9a030','Ashoka':'#2d6e4a','Arjun':'#7a5c2e','Pilkhan':'#3a7a6e','Bargad':'#6b5e3a'};
+
+let allTrees=[],filteredTrees=[],mainMap=null,activeSpecies=null,activeArea=null,session=null,myUserId=null,addVis='public';
+
+// ── INIT ──
+(async()=>{
+  const {data:{session:s}}=await SB.auth.getSession();
+  session=s;myUserId=s?.user?.id;
+  if(myUserId)loadProfile();
+  await loadTrees();
+  initMap();
+})();
+
+// ── NAVIGATION ──
+function switchPage(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(name+'-page').classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(name==='map'&&mainMap)setTimeout(()=>mainMap.invalidateSize(),100);
+  if(name==='groups')loadGroupsM();
+}
+
+// ── TREES ──
+async function loadTrees(){
+  try{
+    const headers={'apikey':SKEY,'Authorization':session?.access_token?'Bearer '+session.access_token:'Bearer '+SKEY};
+    const r=await fetch(`${SURL}/rest/v1/trees?select=*&is_private=eq.false&order=created_at.desc`,{headers});
+    const pub=await r.json();
+    if(myUserId){
+      const r2=await fetch(`${SURL}/rest/v1/trees?select=*&is_private=eq.true&owner_id=eq.${myUserId}&order=created_at.desc`,{headers:{'apikey':SKEY,'Authorization':'Bearer '+session.access_token}});
+      const priv=await r2.json();
+      allTrees=[...priv,...pub];
+    } else {allTrees=pub;}
+    filteredTrees=allTrees;
+    renderTreeList(filteredTrees);
+    addMapMarkers(filteredTrees);
+  }catch(e){document.getElementById('tree-list').innerHTML='<div class="loading-m">Error loading trees.</div>';}
+}
+
+function renderTreeList(trees){
+  const el=document.getElementById('tree-list');
+  if(!trees.length){el.innerHTML='<div class="loading-m">No trees found.</div>';return;}
+  el.innerHTML=trees.map(t=>{
+    const emoji=SP[t.common_name]||'🌳';
+    const photo=t.photo_url
+      ?`<img src="${t.photo_url}" onerror="this.parentElement.innerHTML='${emoji}'" style="width:100%;height:100%;border-radius:12px;object-fit:cover">`
+      :emoji;
+    return`<div class="tree-card" onclick="openSheet(${JSON.stringify(t).replace(/"/g,'&quot;')})">
+      <div class="tree-thumb">${photo}</div>
+      <div class="tree-info">
+        <div class="tree-name-row">
+          <div class="tree-name">${t.common_name}</div>
+          ${t.is_private?'<span class="priv-badge">Private</span>':''}
+        </div>
+        <div class="tree-sci">${t.scientific_name||''}</div>
+        <div class="tree-tags">
+          <span class="ttag">${t.condition||'Good'}</span>
+          ${t.trunk_diameter?`<span class="ttag">${t.trunk_diameter}cm</span>`:''}
+        </div>
+      </div>
+      <div class="tree-chevron"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+    </div>`;
+  }).join('');
+}
+
+function filterSpecies(s,btn){
+  activeSpecies=s;
+  document.querySelectorAll('#species-chips .chip').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+function filterArea(a,btn){
+  activeArea=a;
+  document.querySelectorAll('#area-chips .chip').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+function searchTrees(q){
+  const s=q.toLowerCase();
+  const r=allTrees.filter(t=>(t.common_name||'').toLowerCase().includes(s)||(t.scientific_name||'').toLowerCase().includes(s)||(t.location_name||'').toLowerCase().includes(s));
+  renderTreeList(r);
+}
+function applyFilters(){
+  let r=allTrees;
+  if(activeSpecies)r=r.filter(t=>t.common_name===activeSpecies);
+  if(activeArea)r=r.filter(t=>(t.location_name||'').includes(activeArea));
+  filteredTrees=r;
+  renderTreeList(r);
+  addMapMarkers(r);
+}
+
+// ── MAP ──
+function initMap(){
+  mainMap=L.map('main-map',{center:[28.5925,77.2190],zoom:13,zoomControl:true,attributionControl:false});
+  L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{maxZoom:21}).addTo(mainMap);
+  addMapMarkers(allTrees);
+}
+function addMapMarkers(trees){
+  if(!mainMap)return;
+  mainMap.eachLayer(l=>{if(l instanceof L.Marker)mainMap.removeLayer(l);});
+  const valid=trees.filter(t=>t.latitude>28.3&&t.latitude<28.9&&t.longitude>76.8&&t.longitude<77.6);
+  valid.forEach(t=>{
+    const color=SC[t.common_name]||'#4a9e32';
+    const emoji=SP[t.common_name]||'🌳';
+    const s=16;
+    const icon=L.divIcon({className:'tree-pin',iconSize:[s*2,s*2],iconAnchor:[s,s],html:`<div style="width:${s*2}px;height:${s*2}px;border-radius:50%;background:${color};border:2.5px solid rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;font-size:${s}px;box-shadow:0 2px 6px rgba(0,0,0,0.2)">${emoji}</div>`});
+    L.marker([t.latitude,t.longitude],{icon}).on('click',()=>openSheet(t)).addTo(mainMap);
+  });
+  if(valid.length>1)mainMap.fitBounds(L.latLngBounds(valid.map(t=>[t.latitude,t.longitude])),{padding:[20,20],maxZoom:15});
+}
+
+// ── SHEET ──
+function openSheet(t){
+  if(typeof t==='string')t=JSON.parse(t.replace(/&quot;/g,'"'));
+  const emoji=SP[t.common_name]||'🌳';
+  const imgEl=document.getElementById('sheet-img');
+  imgEl.innerHTML=t.photo_url
+    ?`<img src="${t.photo_url}" style="width:100%;height:200px;object-fit:cover" onerror="this.parentElement.innerHTML='<span style=font-size:56px>${emoji}</span>">`
+    :`<span style="font-size:56px">${emoji}</span>`;
+  document.getElementById('sheet-name').textContent=t.common_name+(t.is_private?' 🔒':'');
+  document.getElementById('sheet-sci').textContent=t.scientific_name||'';
+  document.getElementById('sheet-tags').innerHTML=`<span class="stag">${t.condition||'Good'}</span>${t.trunk_diameter?`<span class="stag">${t.trunk_diameter}cm trunk</span>`:''}`;
+  const rows=[['Submitted by',t.submitted_by||'Anonymous'],['Height',t.height?t.height+'m':'—'],['Location',t.location_name||'—'],['Notes',t.notes||'—']];
+  document.getElementById('sheet-rows').innerHTML=rows.map(([l,v])=>`<div class="sheet-row"><span class="sheet-row-label">${l}</span><span class="sheet-row-val">${v}</span></div>`).join('');
+  document.getElementById('sheet-overlay').classList.add('open');
+  if(mainMap&&t.latitude)mainMap.flyTo([t.latitude,t.longitude],17,{duration:0.8});
+}
+function closeSheet(e){
+  if(!e||e.target===document.getElementById('sheet-overlay')||e.type==='click'&&!e.target.closest('.sheet'))
+  document.getElementById('sheet-overlay').classList.remove('open');
+}
+
+// ── ADD TREE ──
+function setVis(v,btn){addVis=v;document.querySelectorAll('.vis-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+function previewPhoto(input){
+  if(input.files[0]){document.getElementById('photo-icon').textContent='✅';document.getElementById('photo-text').textContent=input.files[0].name;}
+}
+function getLocation(){
+  if(!navigator.geolocation){alert('Geolocation not supported');return;}
+  navigator.geolocation.getCurrentPosition(p=>{
+    document.getElementById('add-lat').value=p.coords.latitude.toFixed(6);
+    document.getElementById('add-lng').value=p.coords.longitude.toFixed(6);
+  },()=>alert('Could not get location'));
+}
+async function submitTree(){
+  const species=document.getElementById('add-species').value;
+  const lat=parseFloat(document.getElementById('add-lat').value);
+  const lng=parseFloat(document.getElementById('add-lng').value);
+  if(!species){alert('Please select a species');return;}
+  if(!lat||!lng){alert('Please add your location');return;}
+  if(!session){alert('Please sign in to add trees');window.location.href='login.html';return;}
+  const btn=document.querySelector('.btn-submit');
+  btn.textContent='Adding...';btn.disabled=true;
+  try{
+    const file=document.getElementById('photo-input').files[0];
+    let photo_url=null;
+    if(file){
+      const ext=file.name.split('.').pop();
+      const path=`trees/${Date.now()}.${ext}`;
+      const {error:ue}=await SB.storage.from('tree-photos').upload(path,file,{contentType:file.type,upsert:false});
+      if(!ue){const {data}=SB.storage.from('tree-photos').getPublicUrl(path);photo_url=data.publicUrl;}
+    }
+    const body={common_name:species,scientific_name:document.getElementById('add-sci').value||null,trunk_diameter:document.getElementById('add-trunk').value||null,condition:document.getElementById('add-condition').value,latitude:lat,longitude:lng,notes:document.getElementById('add-notes').value||null,is_private:addVis==='private',owner_id:myUserId,submitted_by:session.user.email,photo_url};
+    const r=await fetch(`${SURL}/rest/v1/trees`,{method:'POST',headers:{'apikey':SKEY,'Authorization':'Bearer '+session.access_token,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(body)});
+    if(!r.ok)throw new Error(await r.text());
+    btn.textContent='✅ Added!';
+    setTimeout(()=>{btn.textContent='Add Tree';btn.disabled=false;switchPage('map',document.querySelector('.nav-tab'));loadTrees();},1500);
+  }catch(e){alert('Error: '+e.message);btn.textContent='Add Tree';btn.disabled=false;}
+}
+
+// ── GROUPS ──
+async function loadGroupsM(){
+  const el=document.getElementById('groups-list-m');
+  if(!session){el.innerHTML='<div class="loading-m"><a href="login.html" style="color:var(--accent)">Sign in</a> to see your groups.</div>';return;}
+  el.innerHTML='<div class="loading-m"><div class="spinner-m"></div>Loading...</div>';
+  try{
+    const r=await fetch(`${SURL}/rest/v1/group_members?user_id=eq.${myUserId}&status=eq.active&select=*`,{headers:{'apikey':SKEY,'Authorization':'Bearer '+session.access_token}});
+    const mems=await r.json();
+    if(!mems.length){el.innerHTML='<div class="loading-m">No groups yet.<br><br><a href="groups.html" style="color:var(--accent)">Open groups page →</a></div>';return;}
+    const ids=mems.map(m=>m.group_id).join(',');
+    const r2=await fetch(`${SURL}/rest/v1/groups?id=in.(${ids})&select=*`,{headers:{'apikey':SKEY,'Authorization':'Bearer '+session.access_token}});
+    const groups=await r2.json();
+    const gmap={};groups.forEach(g=>gmap[g.id]=g);
+    el.innerHTML=mems.map(m=>{const g=gmap[m.group_id];if(!g)return'';
+      return`<div class="group-card" onclick="window.location.href='group.html?id=${g.id}'">
+        <div class="gc-top">
+          <div class="gc-emoji">${g.cover_emoji||'🌳'}</div>
+          <div><div class="gc-name">${g.name}</div><div class="gc-desc">${g.description||''}</div></div>
+        </div>
+        <div class="gc-footer">
+          <span class="gc-role ${m.role}">${m.role}</span>
+          <div class="gc-arr"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div>
+        </div>
+      </div>`;}).join('')
+      +'<div style="padding:8px 0 4px;text-align:center"><a href="groups.html" style="color:var(--accent);font-size:13px;font-weight:500">Manage all groups →</a></div>';
+  }catch(e){el.innerHTML='<div class="loading-m">Error loading groups.</div>';}
+}
+function openCreateGroup(){window.location.href='groups.html';}
+
+// ── PROFILE ──
+async function loadProfile(){
+  if(!session?.user)return;
+  const r=await fetch(`${SURL}/rest/v1/profiles?id=eq.${myUserId}&select=full_name,email`,{headers:{'apikey':SKEY,'Authorization':'Bearer '+session.access_token}});
+  const profiles=await r.json();
+  const p=profiles[0];
+  const name=p?.full_name||session.user.email||'Tree Mapper';
+  document.getElementById('prof-name').textContent=name;
+  document.getElementById('prof-email').textContent=session.user.email||'';
+  const initial=name[0].toUpperCase();
+  document.getElementById('prof-av').textContent=initial;
+  document.getElementById('top-av').textContent=initial;
+  document.getElementById('logout-btn').textContent='Sign Out';
+  const r2=await fetch(`${SURL}/rest/v1/trees?owner_id=eq.${myUserId}&select=id`,{headers:{'apikey':SKEY,'Authorization':'Bearer '+session.access_token,'Prefer':'count=exact'}});
+  document.getElementById('prof-trees').textContent=r2.headers.get('content-range')?.split('/')[1]||'0';
+  const r3=await fetch(`${SURL}/rest/v1/group_members?user_id=eq.${myUserId}&status=eq.active&select=id`,{headers:{'apikey':SKEY,'Authorization':'Bearer '+session.access_token,'Prefer':'count=exact'}});
+  document.getElementById('prof-groups').textContent=r3.headers.get('content-range')?.split('/')[1]||'0';
+}
+function handleAuth(){
+  if(session){SB.auth.signOut().then(()=>window.location.reload());}
+  else{window.location.href='login.html';}
+}
+
+// ── CHIP DRAG & DROP ──
+function initChipDrag(row){
+  let drag=null,startX=0,moved=false;
+  row.addEventListener('pointerdown',e=>{
+    const chip=e.target.closest('.chip');
+    if(!chip)return;
+    drag=chip;startX=e.clientX;moved=false;
+    chip.setPointerCapture(e.pointerId);
+  },{passive:true});
+  row.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    if(!moved&&Math.abs(e.clientX-startX)<8)return;
+    if(!moved){moved=true;drag.classList.add('dragging');row.style.overflowX='hidden';}
+    e.preventDefault();
+    const others=[...row.querySelectorAll('.chip')].filter(c=>c!==drag);
+    const after=others.find(c=>{const r=c.getBoundingClientRect();return e.clientX<r.left+r.width/2;});
+    row.insertBefore(drag,after||null);
+  },{passive:false});
+  const end=()=>{
+    if(!drag)return;
+    drag.classList.remove('dragging');
+    row.style.overflowX='';
+    if(!moved)drag.click();
+    drag=null;
+  };
+  row.addEventListener('pointerup',end);
+  row.addEventListener('pointercancel',end);
+}
+document.querySelectorAll('.chips-row').forEach(initChipDrag);
+</script>
+</body>
+</html>
