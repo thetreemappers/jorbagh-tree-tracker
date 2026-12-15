@@ -60,15 +60,22 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 .section-title{font-family:'Fraunces',serif;font-size:20px;font-weight:700;letter-spacing:-0.3px;}
 .section-sub{font-size:12px;color:var(--text3);margin-top:2px;}
 
+/* ── FILTER BAR ── */
+.filter-bar-wrap{position:relative;background:var(--card);border-bottom:1px solid var(--border);}
+.filter-bar{display:flex;gap:8px;padding:10px 18px;}
+.fdd-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:500;border:1.5px solid var(--border);color:var(--text2);background:var(--card);cursor:pointer;font-family:'Inter',sans-serif;transition:all .2s;white-space:nowrap;}
+.fdd-btn svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.5;transition:transform .2s;}
+.fdd-btn.open{border-color:var(--green);color:var(--green);}
+.fdd-btn.open svg{transform:rotate(180deg);}
+.fdd-btn.active-filter{background:var(--green-light);border-color:var(--accent);color:var(--green);font-weight:600;}
+.fdd-panel{display:none;padding:4px 18px 14px;background:var(--card);}
+.fdd-panel.open{display:block;}
 /* ── CHIPS ── */
-.chips-wrap{background:var(--card);padding:10px 18px;border-bottom:1px solid var(--border);}
-.chips-label{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:7px;}
-.chips-row{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;}
+.chips-row{display:flex;gap:7px;overflow-x:auto;flex-wrap:wrap;scrollbar-width:none;}
 .chips-row::-webkit-scrollbar{display:none;}
 .chip{flex-shrink:0;padding:6px 13px;border-radius:20px;font-size:12px;font-weight:500;border:1.5px solid var(--border);color:var(--text2);background:var(--card);cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;white-space:nowrap;}
 .chip.active{background:var(--green);border-color:var(--green);color:#fff;font-weight:600;}
 .chip.dragging{opacity:0.4;transform:scale(0.94);transition:none;}
-.chip{touch-action:pan-y;}
 
 /* ── MAP ── */
 #main-map{height:220px;width:100%;}
@@ -171,6 +178,14 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 .sheet-row-label{font-size:12px;color:var(--text3);}
 .sheet-row-val{font-size:13px;font-weight:600;text-align:right;max-width:60%;}
 
+/* ── PHOTO VIEWER ── */
+.photo-view{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,0.95);display:none;align-items:center;justify-content:center;padding:16px;}
+.photo-view.open{display:flex;}
+.photo-view img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;}
+.photo-view-close{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.18);border:none;color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.sheet-img img{cursor:zoom-in;}
+.sheet-close{width:40px;height:40px;z-index:5;}
+
 /* ── LOADING / EMPTY ── */
 .loading-m{text-align:center;padding:48px 20px;color:var(--text3);font-size:14px;}
 .spinner-m{width:26px;height:26px;border:2.5px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 10px;}
@@ -192,26 +207,36 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 
 <!-- MAP PAGE -->
 <div class="page active" id="map-page">
-  <div class="chips-wrap">
-    <div class="chips-label">Species</div>
-    <div class="chips-row" id="species-chips">
-      <button class="chip active" onclick="filterSpecies(null,this)">All Trees</button>
-      <button class="chip" onclick="filterSpecies('Amaltas',this)">🌼 Amaltas</button>
-      <button class="chip" onclick="filterSpecies('Pilkhan',this)">🍃 Pilkhan</button>
-      <button class="chip" onclick="filterSpecies('Neem',this)">🌿 Neem</button>
-      <button class="chip" onclick="filterSpecies('Peepal',this)">🍀 Peepal</button>
-      <button class="chip" onclick="filterSpecies('Gulmohar',this)">🌸 Gulmohar</button>
-      <button class="chip" onclick="filterSpecies('Jamun',this)">🫐 Jamun</button>
+  <div class="filter-bar-wrap">
+    <div class="filter-bar">
+      <button class="fdd-btn" id="fdd-species" onclick="toggleFdd('species')">
+        <span id="species-label">🌿 Species</span>
+        <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <button class="fdd-btn" id="fdd-area" onclick="toggleFdd('area')">
+        <span id="area-label">📍 Area</span>
+        <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
     </div>
-  </div>
-  <div class="chips-wrap" style="padding-top:8px;">
-    <div class="chips-label">Area</div>
-    <div class="chips-row" id="area-chips">
-      <button class="chip active" onclick="filterArea(null,this)">All Areas</button>
-      <button class="chip" onclick="filterArea('Jor Bagh',this)">Jor Bagh</button>
-      <button class="chip" onclick="filterArea('Lodhi Colony',this)">Lodhi Colony</button>
-      <button class="chip" onclick="filterArea('Central Delhi',this)">Central Delhi</button>
-      <button class="chip" onclick="filterArea('South Delhi',this)">South Delhi</button>
+    <div class="fdd-panel" id="panel-species">
+      <div class="chips-row" id="species-chips">
+        <button class="chip active" onclick="filterSpecies(null,this,'🌿 Species')">All Trees</button>
+        <button class="chip" onclick="filterSpecies('Amaltas',this,'🌼 Amaltas')">🌼 Amaltas</button>
+        <button class="chip" onclick="filterSpecies('Pilkhan',this,'🍃 Pilkhan')">🍃 Pilkhan</button>
+        <button class="chip" onclick="filterSpecies('Neem',this,'🌿 Neem')">🌿 Neem</button>
+        <button class="chip" onclick="filterSpecies('Peepal',this,'🍀 Peepal')">🍀 Peepal</button>
+        <button class="chip" onclick="filterSpecies('Gulmohar',this,'🌸 Gulmohar')">🌸 Gulmohar</button>
+        <button class="chip" onclick="filterSpecies('Jamun',this,'🫐 Jamun')">🫐 Jamun</button>
+      </div>
+    </div>
+    <div class="fdd-panel" id="panel-area">
+      <div class="chips-row" id="area-chips">
+        <button class="chip active" onclick="filterArea(null,this,'📍 Area')">All Areas</button>
+        <button class="chip" onclick="filterArea('Jor Bagh',this,'Jor Bagh')">Jor Bagh</button>
+        <button class="chip" onclick="filterArea('Lodhi Colony',this,'Lodhi Colony')">Lodhi Colony</button>
+        <button class="chip" onclick="filterArea('Central Delhi',this,'Central Delhi')">Central Delhi</button>
+        <button class="chip" onclick="filterArea('South Delhi',this,'South Delhi')">South Delhi</button>
+      </div>
     </div>
   </div>
   <div id="main-map"></div>
@@ -379,6 +404,12 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
   </div>
 </div>
 
+<!-- FULLSCREEN PHOTO VIEWER -->
+<div class="photo-view" id="photo-view" onclick="closePhoto()">
+  <button class="photo-view-close" onclick="closePhoto();event.stopPropagation()">✕</button>
+  <img id="photo-view-img" src="" alt="" onclick="event.stopPropagation()">
+</div>
+
 <script>
 const SURL='https://dcciktuwyjrvkynmxdjn.supabase.co';
 const SKEY='sb_publishable_P7huX1OveJrk5zvTYufakw_KlOmJ8JW';
@@ -450,16 +481,37 @@ function renderTreeList(trees){
   }).join('');
 }
 
-function filterSpecies(s,btn){
+function toggleFdd(which){
+  const other=which==='species'?'area':'species';
+  document.getElementById('fdd-'+other).classList.remove('open');
+  document.getElementById('panel-'+other).classList.remove('open');
+  document.getElementById('fdd-'+which).classList.toggle('open');
+  document.getElementById('panel-'+which).classList.toggle('open');
+}
+function closeFdds(){
+  ['species','area'].forEach(w=>{
+    document.getElementById('fdd-'+w).classList.remove('open');
+    document.getElementById('panel-'+w).classList.remove('open');
+  });
+}
+function filterSpecies(s,btn,label){
   activeSpecies=s;
   document.querySelectorAll('#species-chips .chip').forEach(c=>c.classList.remove('active'));
   btn.classList.add('active');
+  const lb=document.getElementById('species-label');
+  lb.textContent=label||'🌿 Species';
+  document.getElementById('fdd-species').classList.toggle('active-filter',!!s);
+  closeFdds();
   applyFilters();
 }
-function filterArea(a,btn){
+function filterArea(a,btn,label){
   activeArea=a;
   document.querySelectorAll('#area-chips .chip').forEach(c=>c.classList.remove('active'));
   btn.classList.add('active');
+  const lb=document.getElementById('area-label');
+  lb.textContent=label||'📍 Area';
+  document.getElementById('fdd-area').classList.toggle('active-filter',!!a);
+  closeFdds();
   applyFilters();
 }
 function searchTrees(q){
@@ -502,7 +554,7 @@ function openSheet(t){
   const emoji=SP[t.common_name]||'🌳';
   const imgEl=document.getElementById('sheet-img');
   imgEl.innerHTML=t.photo_url
-    ?`<img src="${t.photo_url}" style="width:100%;height:200px;object-fit:cover" onerror="this.parentElement.innerHTML='<span style=font-size:56px>${emoji}</span>">`
+    ?`<img src="${t.photo_url}" style="width:100%;height:200px;object-fit:cover" onclick="openPhoto('${t.photo_url}')" onerror="this.parentElement.innerHTML='<span style=font-size:56px>${emoji}</span>'">`
     :`<span style="font-size:56px">${emoji}</span>`;
   document.getElementById('sheet-name').textContent=t.common_name+(t.is_private?' 🔒':'');
   document.getElementById('sheet-sci').textContent=t.scientific_name||'';
@@ -513,9 +565,19 @@ function openSheet(t){
   if(mainMap&&t.latitude)mainMap.flyTo([t.latitude,t.longitude],17,{duration:0.8});
 }
 function closeSheet(e){
-  if(!e||e.target===document.getElementById('sheet-overlay')||e.type==='click'&&!e.target.closest('.sheet'))
-  document.getElementById('sheet-overlay').classList.remove('open');
+  const ov=document.getElementById('sheet-overlay');
+  if(e&&e.target!==ov&&!e.target.closest('.sheet-close'))return;
+  ov.classList.remove('open');
 }
+function openPhoto(url){
+  document.getElementById('photo-view-img').src=url;
+  document.getElementById('photo-view').classList.add('open');
+}
+function closePhoto(){
+  document.getElementById('photo-view').classList.remove('open');
+  document.getElementById('photo-view-img').src='';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePhoto();closeSheet();}});
 
 // ── ADD TREE ──
 function setVis(v,btn){addVis=v;document.querySelectorAll('.vis-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
@@ -636,6 +698,8 @@ function initChipDrag(row){
   row.addEventListener('pointercancel',end);
 }
 document.querySelectorAll('.chips-row').forEach(initChipDrag);
+document.getElementById('main-map').addEventListener('click',closeFdds);
+document.getElementById('tree-list').addEventListener('click',e=>{if(!e.target.closest('.tree-card'))closeFdds();});
 </script>
 </body>
 </html>

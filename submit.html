@@ -202,8 +202,8 @@ textarea{resize:vertical;min-height:80px;}
   <div class="section">
     <div class="sec-label">🌳 Tree Identity</div>
     <div class="species-chips" id="species-chips"></div>
-    <div class="field"><label>Common Name *</label><input type="text" id="f-common" placeholder="e.g. Neem, Peepal, Gulmohar"></div>
-    <div class="field"><label>Scientific Name <span style="font-weight:400;color:var(--text3)">(optional)</span></label><input type="text" id="f-sci" placeholder="e.g. Azadirachta indica"></div>
+    <div class="field"><label>Common / Local Name <span style="font-weight:400;color:var(--text3)">(or fill scientific name)</span></label><input type="text" id="f-common" placeholder="e.g. Neem, Peepal, Gulmohar"></div>
+    <div class="field"><label>Scientific Name <span style="font-weight:400;color:var(--text3)">(required if no common name)</span></label><input type="text" id="f-sci" placeholder="e.g. Azadirachta indica"></div>
   </div>
   <div class="section">
     <div class="sec-label">📏 Details</div>
@@ -400,11 +400,12 @@ async function uploadPhoto(file){
   }catch(e){console.warn('Upload failed:',e.message);return null;}
 }
 async function submitTree(){
-  const name=document.getElementById('f-common').value.trim();
+  const sciName=document.getElementById('f-sci').value.trim();
+  const name=document.getElementById('f-common').value.trim()||sciName;
   const lat=parseFloat(document.getElementById('f-lat').value);
   const lng=parseFloat(document.getElementById('f-lng').value);
   const btn=document.getElementById('submit-btn');
-  if(!name){alert('Please enter the tree name');document.getElementById('f-common').focus();return;}
+  if(!name){alert('Please enter a common name or a scientific name');document.getElementById('f-common').focus();return;}
   if(isNaN(lat)||isNaN(lng)){const pb=document.getElementById('loc-picker-btn');pb.textContent='📍 Please set location first!';pb.style.background='#e8a820';setTimeout(()=>{pb.textContent='📍 Set Tree Location on Map';pb.style.background='';},3000);pb.scrollIntoView({behavior:'smooth',block:'center'});return;}
   btn.disabled=true;
   let photoUrl=null,photoSpring=null,photoSummer=null,photoWinter=null,photoAutumn=null;
