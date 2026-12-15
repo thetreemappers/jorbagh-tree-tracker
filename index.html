@@ -572,7 +572,7 @@ function initHeroMap(trees){
   else heroMap.setView([28.6139,77.2090],12);
 }
 function initMainMap(trees){
-  mainMap=L.map('main-map',{center:[28.6139,77.2090],zoom:11,zoomControl:true,preferCanvas:true});
+  mainMap=L.map('main-map',{center:[28.6139,77.2090],zoom:11,zoomControl:true});
   L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{maxZoom:20,attribution:'© Google Maps'}).addTo(mainMap);
   clusterGroup=L.layerGroup().addTo(mainMap);
   mainMap.on('zoomend',()=>{const f=zoomFactor();clusterGroup.eachLayer(m=>m.setRadius(m._baseR*f));});
@@ -580,16 +580,16 @@ function initMainMap(trees){
   mainMap.on('click',e=>{if(!e.originalEvent.defaultPrevented)closePopup();});
   const delhiBounds=trees.filter(t=>t.latitude>28.3&&t.latitude<28.9&&t.longitude>76.8&&t.longitude<77.6);
   const boundsSource=delhiBounds.length?delhiBounds:trees;
-  if(boundsSource.length>0)setTimeout(()=>{mainMap.fitBounds(L.latLngBounds(boundsSource.map(t=>[t.latitude,t.longitude])),{padding:[50,60],maxZoom:15});},300);
+  if(boundsSource.length>0)setTimeout(()=>{mainMap.invalidateSize();mainMap.fitBounds(L.latLngBounds(boundsSource.map(t=>[t.latitude,t.longitude])),{padding:[50,60],maxZoom:15});},300);
   else mainMap.setView([28.6139,77.2090],12);
 }
-function zoomFactor(){const z=mainMap.getZoom();return z<=10?0.7:z<=12?1:Math.min(1+(z-12)*0.3,3);}
+function zoomFactor(){const z=mainMap.getZoom();return z<=10?0.8:z<=12?1:Math.min(1+(z-12)*0.3,2.5);}
 function renderMarkers(trees){
   clusterGroup.clearLayers();
   const f=zoomFactor();
   trees.forEach(t=>{
     const d=t.trunk_diameter||30;
-    const base=d<30?4:d<60?5.5:d<90?7:9;
+    const base=d<30?6:d<60?8:d<90?10:12;
     const m=L.circleMarker([t.latitude,t.longitude],{radius:base*f,fillColor:gc(t.common_name),fillOpacity:.9,color:'#ffffff',weight:1,opacity:.9});
     m._baseR=base;
     m.on('click',e=>{if(e.originalEvent)L.DomEvent.stopPropagation(e);showPopup(t);});

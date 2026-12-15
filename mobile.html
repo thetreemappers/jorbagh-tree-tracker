@@ -530,7 +530,7 @@ function applyFilters(){
 
 // ── MAP ──
 function initMap(){
-  mainMap=L.map('main-map',{center:[28.5925,77.2190],zoom:13,zoomControl:true,attributionControl:false,preferCanvas:true});
+  mainMap=L.map('main-map',{center:[28.5925,77.2190],zoom:13,zoomControl:true,attributionControl:false});
   L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{maxZoom:21}).addTo(mainMap);
   addMapMarkers(allTrees);
 }
