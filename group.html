@@ -321,5 +321,6 @@ function copyInvite(){
   navigator.clipboard.writeText(url).then(()=>{const btn=event.target;const orig=btn.textContent;btn.textContent='✅ Copied!';setTimeout(()=>btn.textContent=orig,2000);}).catch(()=>prompt('Copy this invite link:',url));
 }
 </script>
+<script src="locshare.js"></script>
 </body>
 </html>

@@ -12,6 +12,10 @@
     if(navigator.permissions&&navigator.permissions.query){
       navigator.permissions.query({name:'geolocation'}).then(function(p){
         if(p.state==='denied')return;
+        if(p.state==='granted'){
+          navigator.geolocation.getCurrentPosition(function(pos){save(pos.coords.latitude,pos.coords.longitude);},function(){},{timeout:15000,maximumAge:600000});
+          return;
+        }
         setTimeout(show,2500);
       }).catch(function(){setTimeout(show,2500);});
     }else setTimeout(show,2500);

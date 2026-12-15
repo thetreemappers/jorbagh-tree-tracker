@@ -58,11 +58,14 @@ a{text-decoration:none;color:inherit;}
 .mapwrap{position:relative;flex:1;min-width:0;display:flex;}
 .leaflet-control-attribution{display:none!important;}
 .wpin{background:transparent!important;border:none!important;}
-.pin-wrap{position:relative;width:34px;height:44px;cursor:pointer;}
-.pin-wrap svg{width:34px;height:44px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3));}
-.pin-wrap .cnt{position:absolute;top:8px;left:0;width:34px;text-align:center;color:#fff;font-weight:700;font-size:12px;}
-.pin-wrap .pulse{position:absolute;bottom:-4px;left:50%;width:22px;height:8px;margin-left:-11px;border-radius:50%;border:2px solid rgba(200,52,79,.5);animation:pl 2s ease-out infinite;}
-@keyframes pl{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
+.beacon{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.beacon .ring{position:absolute;inset:0;border-radius:50%;border:2px solid #3d9a52;opacity:0;animation:bk 2.6s ease-out infinite;}
+.beacon .ring.r2{animation-delay:1.3s;}
+@keyframes bk{0%{transform:scale(.9);opacity:.7}100%{transform:scale(2.3);opacity:0}}
+.beacon .core{position:relative;width:100%;height:100%;border-radius:50%;background:#1e3d28;border:3px solid #fff;box-shadow:0 4px 14px rgba(26,33,24,.45);display:flex;align-items:center;justify-content:center;transition:transform .15s;}
+.beacon:hover .core{transform:scale(1.1);}
+.beacon .core svg{width:55%;height:55%;}
+.beacon .num{position:absolute;top:-6px;right:-8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#c4933a;color:#fff;font:700 12px/22px Outfit,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);}
 .leaflet-popup-content-wrapper{border-radius:14px;padding:0;overflow:hidden;}
 .leaflet-popup-content{margin:0;width:230px!important;font-family:'Outfit',sans-serif;}
 .pp-img{width:100%;height:120px;object-fit:cover;background:#e8f0e4;display:flex;align-items:center;justify-content:center;font-size:40px;}
@@ -193,14 +196,39 @@ layer=L.layerGroup().addTo(map);
 const zf=()=>{const z=map.getZoom();return z<=4?1.3:z<=11?1:Math.min(1+(z-11)*0.18,2);};
 const pinLayer=L.layerGroup();
 let places=[];
-map.on('zoomend',()=>{layer.eachLayer(m=>m.setRadius(m._r*zf()));updateMode();});
+map.on('zoomend',()=>{layer.eachLayer(m=>m.setRadius(m._r*zf()));if(places.length)renderPins();updateMode();});
 function updateMode(){
   const pins=map.getZoom()<=9;
   if(pins){if(map.hasLayer(layer))map.removeLayer(layer);if(!map.hasLayer(pinLayer))map.addLayer(pinLayer);}
   else{if(!map.hasLayer(layer))map.addLayer(layer);if(map.hasLayer(pinLayer))map.removeLayer(pinLayer);}
 }
-const pinSvg='<svg viewBox="0 0 34 44"><path d="M17 0C7.6 0 0 7.4 0 16.5 0 28 17 44 17 44s17-16 17-27.5C34 7.4 26.4 0 17 0z" fill="#c8344f"/></svg>';
-function pinIcon(n){return L.divIcon({className:'wpin',iconSize:[34,44],iconAnchor:[17,44],html:'<div class="pin-wrap"><div class="pulse"></div>'+pinSvg+'<div class="cnt">'+(n>99?'99+':n)+'</div></div>'});}
+const treeSvg='<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5c-3.3 0-5.8 2.4-5.8 5.4 0 .5.1 1 .2 1.4C5 9.8 4 11.2 4 12.8c0 2.2 1.9 4 4.3 4H11v4.7h2v-4.7h2.7c2.3 0 4.3-1.8 4.3-4 0-1.6-1-3-2.4-3.5.1-.4.2-.9.2-1.4 0-3-2.5-5.4-5.8-5.4z" fill="#a8d5a2"/></svg>';
+function pinIcon(n){
+  const s=Math.round(Math.min(62,40+Math.log2(n+1)*4));
+  return L.divIcon({className:'wpin',iconSize:[s,s],iconAnchor:[s/2,s/2],html:'<div class="beacon" style="width:'+s+'px;height:'+s+'px"><div class="ring"></div><div class="ring r2"></div><div class="core">'+treeSvg+'</div><div class="num">'+(n>99?'99+':n)+'</div></div>'});
+}
+function renderPins(){
+  pinLayer.eachLayer(l=>{if(l._isBeacon)pinLayer.removeLayer(l);});
+  const z=map.getZoom(),R=56,clusters=[];
+  places.forEach(p=>{
+    const pt=map.project([p.lat,p.lng],z);
+    let c=clusters.find(c=>c.pt.distanceTo(pt)<R);
+    if(!c){c={pt,members:[],trees:0,visitors:0,latSum:0,lngSum:0};clusters.push(c);}
+    c.members.push(p);c.trees+=p.trees;c.visitors+=p.visitors;c.latSum+=p.lat;c.lngSum+=p.lng;
+  });
+  clusters.forEach(c=>{
+    const n=c.members.length,lat=c.latSum/n,lng=c.lngSum/n;
+    const m=L.marker([lat,lng],{icon:pinIcon(c.trees||c.visitors),zIndexOffset:(c.trees+c.visitors)*10});
+    m._isBeacon=true;
+    const rows=c.members.slice(0,6).map(p=>'<b>'+esc(p.city)+'</b> <span style="opacity:.7">'+esc(p.country)+'</span> · '+(p.trees?p.trees+' tree'+(p.trees>1?'s':''):'')+(p.trees&&p.visitors?', ':'')+(p.visitors?p.visitors+' member'+(p.visitors>1?'s':''):'')).join('<br>');
+    m.bindTooltip(rows+(n>6?'<br>+ '+(n-6)+' more places':'')+'<br><i>Click to zoom in</i>',{direction:'top',offset:[0,-24]});
+    m.on('click',()=>{
+      if(n>1){map.flyToBounds(L.latLngBounds(c.members.map(p=>[p.lat,p.lng])),{padding:[80,80],maxZoom:12,duration:1.1});}
+      else map.flyTo([lat,lng],c.trees?13:11,{duration:1.1});
+    });
+    pinLayer.addLayer(m);
+  });
+}
 async function cityOf(lat,lng){
   const key='c:'+lat.toFixed(1)+','+lng.toFixed(1);
   try{const c=localStorage.getItem(key);if(c)return JSON.parse(c);}catch(e){}
@@ -232,13 +260,7 @@ async function buildPlaces(){
       pinLayer.addLayer(L.polyline([DELHI,[p.lat,p.lng]],{color:'#c8344f',weight:1,opacity:.35,dashArray:'4 6',interactive:false}));
     }
   });
-  places.forEach(p=>{
-    const m=L.marker([p.lat,p.lng],{icon:pinIcon(p.trees||p.visitors)});
-    const parts=[];if(p.trees)parts.push(p.trees+' tree'+(p.trees>1?'s':''));if(p.visitors)parts.push(p.visitors+' member'+(p.visitors>1?'s':'')+' here');
-    m.bindTooltip('<b>'+esc(p.city)+'</b>, '+esc(p.country)+'<br>'+parts.join(' · ')+'<br><i>Click to zoom in</i>',{direction:'top',offset:[0,-40]});
-    m.on('click',()=>map.flyTo([p.lat,p.lng],p.trees?13:11,{duration:1.1}));
-    pinLayer.addLayer(m);
-  });
+  renderPins();
 }
 
 const geoCache={};
