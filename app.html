@@ -530,21 +530,24 @@ function applyFilters(){
 
 // ── MAP ──
 function initMap(){
-  mainMap=L.map('main-map',{center:[28.5925,77.2190],zoom:13,zoomControl:true,attributionControl:false});
+  mainMap=L.map('main-map',{center:[28.5925,77.2190],zoom:13,zoomControl:true,attributionControl:false,preferCanvas:true});
   L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{maxZoom:21}).addTo(mainMap);
   addMapMarkers(allTrees);
 }
 function addMapMarkers(trees){
   if(!mainMap)return;
-  mainMap.eachLayer(l=>{if(l instanceof L.Marker)mainMap.removeLayer(l);});
+  mainMap.eachLayer(l=>{if(l instanceof L.CircleMarker)mainMap.removeLayer(l);});
   const valid=trees.filter(t=>t.latitude>28.3&&t.latitude<28.9&&t.longitude>76.8&&t.longitude<77.6);
+  const zf=()=>{const z=mainMap.getZoom();return z<=11?0.8:Math.min(1+(z-12)*0.3,3);};
   valid.forEach(t=>{
-    const color=SC[t.common_name]||'#4a9e32';
-    const emoji=SP[t.common_name]||'🌳';
-    const s=16;
-    const icon=L.divIcon({className:'tree-pin',iconSize:[s*2,s*2],iconAnchor:[s,s],html:`<div style="width:${s*2}px;height:${s*2}px;border-radius:50%;background:${color};border:2.5px solid rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;font-size:${s}px;box-shadow:0 2px 6px rgba(0,0,0,0.2)">${emoji}</div>`});
-    L.marker([t.latitude,t.longitude],{icon}).on('click',()=>openSheet(t)).addTo(mainMap);
+    const d=t.trunk_diameter||30;
+    const base=d<30?5:d<60?6.5:d<90?8:10;
+    const m=L.circleMarker([t.latitude,t.longitude],{radius:base*zf(),fillColor:SC[t.common_name]||'#4a9e32',fillOpacity:.9,color:'#fff',weight:1.2});
+    m._baseR=base;
+    m.on('click',e=>{L.DomEvent.stopPropagation(e);openSheet(t);});
+    m.addTo(mainMap);
   });
+  if(!mainMap._dotZoomBound){mainMap._dotZoomBound=true;mainMap.on('zoomend',()=>{mainMap.eachLayer(l=>{if(l instanceof L.CircleMarker&&l._baseR)l.setRadius(l._baseR*zf());});});}
   if(valid.length>1)mainMap.fitBounds(L.latLngBounds(valid.map(t=>[t.latitude,t.longitude])),{padding:[20,20],maxZoom:15});
 }
 
