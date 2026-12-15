@@ -538,10 +538,10 @@ function addMapMarkers(trees){
   if(!mainMap)return;
   mainMap.eachLayer(l=>{if(l instanceof L.CircleMarker)mainMap.removeLayer(l);});
   const valid=trees.filter(t=>t.latitude>28.3&&t.latitude<28.9&&t.longitude>76.8&&t.longitude<77.6);
-  const zf=()=>{const z=mainMap.getZoom();return z<=11?0.8:Math.min(1+(z-12)*0.3,3);};
+  const zf=()=>{const z=mainMap.getZoom();return z<=12?0.8:Math.min(1+(z-13)*0.2,1.8);};
   valid.forEach(t=>{
     const d=t.trunk_diameter||30;
-    const base=d<30?5:d<60?6.5:d<90?8:10;
+    const base=d<30?4:d<60?5:d<90?6:7;
     const m=L.circleMarker([t.latitude,t.longitude],{radius:base*zf(),fillColor:SC[t.common_name]||'#4a9e32',fillOpacity:.9,color:'#fff',weight:1.2});
     m._baseR=base;
     m.on('click',e=>{L.DomEvent.stopPropagation(e);openSheet(t);});

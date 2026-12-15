@@ -97,6 +97,10 @@ html,body{overflow-x:hidden!important;max-width:100vw!important;}
 .map-filter-row::-webkit-scrollbar{display:none;}
 .mf-chip{flex-shrink:0;padding:7px 15px;border-radius:20px;font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.65);transition:all .2s;white-space:nowrap;}
 .mf-chip.active{background:var(--leaf);border-color:var(--leaf);color:white;}
+.map-top{flex-direction:column;align-items:stretch;gap:16px;}
+.map-top-left h2{white-space:nowrap;}
+.map-top>div:last-child{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%;}
+.map-top>div:last-child>div{min-width:0;max-width:100%;}
 .mf-chip:hover:not(.active){background:rgba(255,255,255,0.1);color:white;}
 .map-body{display:flex;height:480px;overflow:hidden;flex-shrink:0;}
 #main-map{flex:1;position:relative;min-height:420px;}
@@ -583,18 +587,18 @@ function initMainMap(trees){
   if(boundsSource.length>0)setTimeout(()=>{mainMap.invalidateSize();mainMap.fitBounds(L.latLngBounds(boundsSource.map(t=>[t.latitude,t.longitude])),{padding:[50,60],maxZoom:15});},300);
   else mainMap.setView([28.6139,77.2090],12);
 }
-function zoomFactor(){const z=mainMap.getZoom();return z<=10?0.8:z<=12?1:Math.min(1+(z-12)*0.3,2.5);}
+function zoomFactor(){const z=mainMap.getZoom();return z<=11?0.8:z<=13?1:Math.min(1+(z-13)*0.2,1.8);}
 function renderMarkers(trees){
   clusterGroup.clearLayers();
   const f=zoomFactor();
   trees.forEach(t=>{
     const d=t.trunk_diameter||30;
-    const base=d<30?6:d<60?8:d<90?10:12;
-    const m=L.circleMarker([t.latitude,t.longitude],{radius:base*f,fillColor:gc(t.common_name),fillOpacity:.9,color:'#ffffff',weight:1,opacity:.9});
+    const base=d<30?3:d<60?4:d<90?5:6;
+    const m=L.circleMarker([t.latitude,t.longitude],{radius:base*f,fillColor:gc(t.common_name),fillOpacity:.85,color:'#ffffff',weight:.6,opacity:.8});
     m._baseR=base;
     m.on('click',e=>{if(e.originalEvent)L.DomEvent.stopPropagation(e);showPopup(t);});
     m.on('mouseover',()=>m.setStyle({weight:2.5}));
-    m.on('mouseout',()=>m.setStyle({weight:1}));
+    m.on('mouseout',()=>m.setStyle({weight:.6}));
     m.bindTooltip(t.common_name,{direction:'top',offset:[0,-4]});
     clusterGroup.addLayer(m);
   });
