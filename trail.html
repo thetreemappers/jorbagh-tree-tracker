@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tree Trail · The Tree Mappers</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--sage:#3d6b4a;--sage-dark:#1e3d28;--sage-mid:#2d5438;--leaf:#5c9a6e;--lime:#a8d5a2;--linen:#faf6ef;--ink:#1a2118;--gold:#c4933a;--text2:#4a6355;--text3:#8aaa8e;--border:rgba(61,107,74,0.12);--shadow-sm:0 2px 12px rgba(26,33,24,0.08);}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:16px;}
+body{font-family:'Outfit',sans-serif;background:var(--linen);color:var(--ink);overflow-x:hidden;padding-top:64px;}
+a{text-decoration:none;color:inherit;}
+#nav{position:fixed;top:0;left:0;right:0;z-index:900;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 48px;background:rgba(247,242,232,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.nav-brand{display:flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1;}
+.logo-main{display:flex;align-items:center;gap:8px;font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:700;line-height:1;letter-spacing:-0.2px;}
+.logo-main .logo-name{color:#5aad3f;}.logo-main .logo-tracker{color:#c9a84c;}
+.logo-tagline{font-size:9px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:#8b6347;padding-left:32px;margin-top:1px;}
+.nav-links{display:flex;align-items:center;gap:32px;}
+.nav-links a{font-size:14px;font-weight:500;color:var(--text2);transition:color .2s;}
+.nav-links a:hover,.nav-links a.on{color:var(--ink);}
+.nav-cta{display:flex;align-items:center;gap:8px;background:var(--sage-dark);color:white!important;padding:9px 20px;border-radius:24px;font-weight:600!important;box-shadow:0 3px 12px rgba(30,61,40,0.25);}
+.nav-ham{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:6px;background:none;border:none;}
+.nav-ham span{display:block;width:22px;height:2px;background:var(--sage-dark);border-radius:2px;}
+#mobile-nav{display:none;position:fixed;inset:64px 0 0;background:var(--linen);z-index:800;flex-direction:column;padding:32px 24px;gap:4px;border-top:1px solid var(--border);}
+#mobile-nav.open{display:flex;}
+#mobile-nav a{font-size:18px;font-weight:500;padding:14px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+#mobile-nav .mob-cta{margin-top:16px;background:var(--sage-dark);color:white;padding:16px;border-radius:14px;justify-content:center;font-weight:600;border:none;}
+.hero{padding:32px 48px 6px;}
+.hero h1{font-family:'Cormorant Garamond',serif;font-size:40px;font-weight:600;letter-spacing:-.4px;}
+.hero h1 em{color:var(--gold);font-style:italic;}
+.hero p{color:var(--text2);font-size:15px;margin-top:6px;}
+.stats{display:flex;gap:12px;padding:16px 48px;flex-wrap:wrap;}
+.stat{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 22px;min-width:130px;box-shadow:var(--shadow-sm);}
+.stat b{display:block;font-family:'Cormorant Garamond',serif;font-size:30px;color:var(--sage-dark);line-height:1;}
+.stat span{font-size:12px;color:var(--text3);font-weight:500;}
+.main{display:flex;gap:16px;padding:0 48px 40px;height:640px;}
+#map{flex:1;border-radius:18px;border:1px solid var(--border);overflow:hidden;background:#e5e3df;min-width:0;}
+.side{width:340px;background:#fff;border:1px solid var(--border);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow-sm);}
+.side-top{padding:16px 16px 10px;}
+.side h3{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);font-weight:600;margin-bottom:8px;}
+.side input,.side select{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'Outfit',sans-serif;font-size:14px;outline:none;background:var(--linen);margin-bottom:8px;}
+.side input:focus,.side select:focus{border-color:var(--sage-dark);}
+.list{overflow-y:auto;flex:1;}
+.tr{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--border);cursor:pointer;}
+.tr:hover,.tr.sel{background:var(--linen);}
+.tr .th{width:46px;height:46px;border-radius:10px;background:#e8f0e4;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden;}
+.tr .th img{width:100%;height:100%;object-fit:cover;}
+.tr .n{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:700;line-height:1.1;}
+.tr .s{font-size:11px;color:var(--text3);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;}
+.tr .b{font-size:12px;color:var(--text2);margin-top:2px;}
+.empty{padding:30px 18px;text-align:center;color:var(--text3);font-size:14px;}
+.tools{position:absolute;top:12px;right:12px;z-index:500;display:flex;gap:8px;}
+.tools button{background:#fff;border:1px solid var(--border);border-radius:20px;padding:7px 14px;font-family:'Outfit',sans-serif;font-size:12.5px;font-weight:600;color:var(--sage-dark);cursor:pointer;box-shadow:var(--shadow-sm);}
+.tools button:hover{background:var(--linen);}
+.mapwrap{position:relative;flex:1;min-width:0;display:flex;}
+.leaflet-control-attribution{display:none!important;}
+.leaflet-popup-content-wrapper{border-radius:14px;padding:0;overflow:hidden;}
+.leaflet-popup-content{margin:0;width:230px!important;font-family:'Outfit',sans-serif;}
+.pp-img{width:100%;height:120px;object-fit:cover;background:#e8f0e4;display:flex;align-items:center;justify-content:center;font-size:40px;}
+.pp-body{padding:12px 14px 14px;}
+.pp-name{font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:700;line-height:1.1;}
+.pp-sci{font-size:12px;color:var(--text3);font-style:italic;margin-bottom:8px;}
+.pp-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:5px 0;border-top:1px solid var(--border);}
+.pp-row span:first-child{color:var(--text3);}
+.pp-row span:last-child{font-weight:600;text-align:right;}
+footer{background:var(--ink);padding:56px 80px 40px;}
+.footer-top{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px;padding-bottom:48px;border-bottom:1px solid rgba(255,255,255,0.08);}
+.footer-brand{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:white;margin-bottom:12px;}
+.footer-brand em{color:var(--gold);font-style:italic;}
+.footer-tagline{font-size:13px;color:rgba(255,255,255,0.35);line-height:1.65;font-weight:300;max-width:220px;}
+.footer-col-title{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:16px;}
+.footer-col a{display:block;font-size:13px;color:rgba(255,255,255,0.45);margin-bottom:10px;transition:color .2s;}
+.footer-col a:hover{color:white;}
+.footer-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+.footer-copy,.footer-made{font-size:12px;color:rgba(255,255,255,0.2);}
+.footer-made span{color:var(--lime);}
+@media(max-width:900px){
+  #nav{padding:0 16px;}.nav-links{display:none;}.nav-ham{display:flex;}
+  .hero{padding:24px 16px 4px;}.hero h1{font-size:32px;}.stats{padding:14px 16px;}
+  .main{flex-direction:column;padding:0 16px 28px;height:auto;}
+  .mapwrap{height:420px;flex:none;}.side{width:100%;max-height:380px;}
+  footer{padding:40px 24px 28px;}.footer-top{grid-template-columns:1fr 1fr;gap:28px;}
+}
+</style>
+</head>
+<body>
+<nav id="nav">
+  <a href="index.html" class="nav-brand">
+    <div class="logo-main"><span style="font-size:22px;line-height:1">🌳</span><span class="logo-name">Jor Bagh</span><span class="logo-tracker">Tree Tracker</span></div>
+    <div class="logo-tagline">New Delhi Urban Forest Map</div>
+  </a>
+  <div class="nav-links">
+    <a href="index.html#map-section">Map</a>
+    <a href="index.html#species-section">Species</a>
+    <a href="index.html#stats-section">Stats</a>
+    <a href="index.html#how-section">How It Works</a>
+    <a href="identify.html">🔬 Identify</a>
+    <a href="trail.html" class="on">🌱 Tree Trail</a>
+    <a href="groups.html">👥 Groups</a>
+    <a href="login.html">Sign In</a>
+    <a href="submit.html" class="nav-cta">➕ Add a Tree</a>
+  </div>
+  <button class="nav-ham" onclick="document.getElementById('mobile-nav').classList.toggle('open')"><span></span><span></span><span></span></button>
+</nav>
+<div id="mobile-nav">
+  <a href="index.html#map-section">🗺️ Map</a>
+  <a href="index.html#species-section">🌿 Species</a>
+  <a href="index.html#stats-section">📊 Stats</a>
+  <a href="index.html#how-section">❓ How It Works</a>
+  <a href="identify.html">🔬 AI Identify</a>
+  <a href="trail.html">🌱 Tree Trail</a>
+  <a href="groups.html">👥 Groups</a>
+  <a href="app.html">📱 Mobile App</a>
+  <a href="submit.html" class="mob-cta">➕ Add a Tree</a>
+</div>
+
+<div class="hero">
+  <h1>Follow the <em>Tree Trail</em></h1>
+  <p>Every tree our community has mapped, who added it, and exactly where it stands.</p>
+</div>
+<div class="stats">
+  <div class="stat"><b id="s-trees">–</b><span>Trees mapped</span></div>
+  <div class="stat"><b id="s-people">–</b><span>Contributors</span></div>
+  <div class="stat"><b id="s-species">–</b><span>Species</span></div>
+</div>
+<div class="main">
+  <div class="mapwrap">
+    <div id="map" style="width:100%;height:100%"></div>
+    <div class="tools"><button onclick="fitAll()">Show all trees</button><button onclick="goDelhi()">Delhi</button></div>
+  </div>
+  <div class="side">
+    <div class="side-top">
+      <h3>Trees</h3>
+      <input id="q" placeholder="Search tree, species or person..." oninput="renderList()">
+      <select id="sp" onchange="renderList()"><option value="">All species</option></select>
+    </div>
+    <div class="list" id="list"><div class="empty">Loading…</div></div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-top">
+    <div>
+      <div class="footer-brand">The Tree <em>Mappers</em></div>
+      <div class="footer-tagline">Delhi's community urban forest map — built by residents, for residents.</div>
+    </div>
+    <div class="footer-col">
+      <div class="footer-col-title">Map</div>
+      <a href="index.html#map-section">Explore Map</a><a href="submit.html">Add a Tree</a><a href="identify.html">AI Identify</a><a href="app.html">Mobile App</a>
+    </div>
+    <div class="footer-col">
+      <div class="footer-col-title">Tools</div>
+      <a href="trail.html">Tree Trail</a><a href="app_3d.html">3D Map</a><a href="jorbagh-gvi.html">Green View Index</a><a href="identify.html">Species ID</a>
+    </div>
+    <div class="footer-col">
+      <div class="footer-col-title">About</div>
+      <a href="index.html#how-section">How It Works</a><a href="index.html#stats-section">Stats</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-copy">© 2026 thetreemappers.org · New Delhi</div>
+    <div class="footer-made">Made with <span>🌿</span> for Delhi's trees</div>
+  </div>
+</footer>
+
+<script>
+const SURL='https://dcciktuwyjrvkynmxdjn.supabase.co';
+const SKEY='sb_publishable_P7huX1OveJrk5zvTYufakw_KlOmJ8JW';
+const H={'apikey':SKEY,'Authorization':'Bearer '+SKEY};
+const SP={'Neem':'🌿','Peepal':'🍀','Gulmohar':'🌸','Jamun':'🫐','Amaltas':'🌼','Ashoka':'🌲','Arjun':'🪵','Pilkhan':'🍃','Bargad':'🌳'};
+const SC={'Neem':'#4a8c3f','Peepal':'#8c6a3f','Gulmohar':'#c94e2a','Jamun':'#5a2d82','Amaltas':'#c9a030','Ashoka':'#2d6e4a','Arjun':'#7a5c2e','Pilkhan':'#3a7a6e','Bargad':'#6b5e3a'};
+const DELHI=[28.5925,77.2190];
+let trees=[],map,layer,dots={},selected=null;
+
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https?:\/\//.test(u||'')?u:'';
+const col=n=>SC[n]||'#4a9e32';
+const emo=n=>SP[n]||'🌳';
+
+map=L.map('map',{center:DELHI,zoom:11,minZoom:2,worldCopyJump:true,zoomControl:true});
+L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{maxZoom:21}).addTo(map);
+layer=L.layerGroup().addTo(map);
+const zf=()=>{const z=map.getZoom();return z<=4?1.3:z<=11?1:Math.min(1+(z-11)*0.18,2);};
+map.on('zoomend',()=>{layer.eachLayer(m=>m.setRadius(m._r*zf()));});
+
+const geoCache={};
+async function place(lat,lng){
+  const key=lat.toFixed(2)+','+lng.toFixed(2);
+  if(geoCache[key])return geoCache[key];
+  try{const c=localStorage.getItem('g2:'+key);if(c){geoCache[key]=c;return c;}}catch(e){}
+  try{
+    const j=await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`)).json();
+    const t=[j.locality||j.city,j.countryName].filter(Boolean).join(', ')||'Unknown';
+    geoCache[key]=t;try{localStorage.setItem('g2:'+key,t);}catch(e){}
+    return t;
+  }catch(e){return 'Unknown';}
+}
+
+async function load(){
+  const r=await (await fetch(`${SURL}/rest/v1/trees?select=id,common_name,scientific_name,latitude,longitude,owner_id,submitted_by,photo_url,condition,trunk_diameter,created_at&is_private=eq.false&order=created_at.desc`,{headers:H})).json();
+  let names={};
+  try{const pr=await (await fetch(`${SURL}/rest/v1/profiles?select=id,full_name`,{headers:H})).json();if(Array.isArray(pr))pr.forEach(p=>{if(p.full_name)names[p.id]=p.full_name;});}catch(e){}
+  trees=(Array.isArray(r)?r:[]).filter(t=>t.latitude!=null&&t.longitude!=null&&Math.abs(t.latitude)<=90&&Math.abs(t.longitude)<=180).map(t=>{
+    let by=null;
+    if(t.owner_id&&names[t.owner_id])by=names[t.owner_id];
+    else if(t.submitted_by&&!String(t.submitted_by).includes('@'))by=t.submitted_by;
+    t._by=by||'Community member';
+    t._pid=t.owner_id||t.submitted_by||t.id;
+    return t;
+  });
+  document.getElementById('s-trees').textContent=trees.length;
+  document.getElementById('s-people').textContent=new Set(trees.map(t=>t._pid)).size;
+  const sps=[...new Set(trees.map(t=>t.common_name).filter(Boolean))].sort();
+  document.getElementById('s-species').textContent=sps.length;
+  document.getElementById('sp').innerHTML='<option value="">All species</option>'+sps.map(s=>'<option>'+esc(s)+'</option>').join('');
+  draw();renderList();fitAll();
+}
+
+function draw(){
+  layer.clearLayers();dots={};
+  trees.forEach(t=>{
+    const d=t.trunk_diameter||30;
+    const base=d<30?5:d<60?6:d<90?7:8;
+    const m=L.circleMarker([t.latitude,t.longitude],{radius:base*zf(),fillColor:col(t.common_name),fillOpacity:.9,color:'#fff',weight:1.2});
+    m._r=base;
+    m.on('click',()=>openTree(t));
+    m.on('mouseover',()=>m.setStyle({weight:2.5}));
+    m.on('mouseout',()=>m.setStyle({weight:1.2}));
+    m.bindTooltip(esc(t.common_name||'Tree'),{direction:'top',offset:[0,-4]});
+    layer.addLayer(m);dots[t.id]=m;
+  });
+}
+
+async function openTree(t,fly){
+  selected=t.id;renderList(true);
+  const img=safeUrl(t.photo_url);
+  const body=(img?`<img class="pp-img" src="${esc(img)}" alt="">`:`<div class="pp-img">${emo(t.common_name)}</div>`)+
+    `<div class="pp-body"><div class="pp-name">${esc(t.common_name||'Tree')}</div><div class="pp-sci">${esc(t.scientific_name||'')}</div>`+
+    `<div class="pp-row"><span>Added by</span><span>${esc(t._by)}</span></div>`+
+    `<div class="pp-row"><span>Condition</span><span>${esc(t.condition||'Good')}</span></div>`+
+    (t.trunk_diameter?`<div class="pp-row"><span>Trunk</span><span>${esc(t.trunk_diameter)} cm</span></div>`:'')+
+    `<div class="pp-row"><span>Location</span><span id="pp-loc-${esc(t.id)}">Locating…</span></div></div>`;
+  const p=L.popup({offset:[0,-6]}).setLatLng([t.latitude,t.longitude]).setContent(body).openOn(map);
+  if(fly)map.flyTo([t.latitude,t.longitude],Math.max(map.getZoom(),16),{duration:.9});
+  const loc=await place(t.latitude,t.longitude);
+  const el=document.getElementById('pp-loc-'+t.id);if(el)el.textContent=loc;
+}
+
+function filtered(){
+  const q=document.getElementById('q').value.toLowerCase(),s=document.getElementById('sp').value;
+  return trees.filter(t=>(!s||t.common_name===s)&&((t.common_name||'')+' '+(t.scientific_name||'')+' '+t._by).toLowerCase().includes(q));
+}
+function renderList(keep){
+  const el=document.getElementById('list'),rows=filtered();
+  if(!keep){layer.eachLayer(()=>{});Object.keys(dots).forEach(id=>{const t=trees.find(x=>String(x.id)===id);const show=rows.includes(t);if(show&&!layer.hasLayer(dots[id]))layer.addLayer(dots[id]);if(!show&&layer.hasLayer(dots[id]))layer.removeLayer(dots[id]);});}
+  if(!rows.length){el.innerHTML='<div class="empty">No trees found.</div>';return;}
+  el.innerHTML=rows.map(t=>{
+    const img=safeUrl(t.photo_url);
+    return `<div class="tr ${t.id===selected?'sel':''}" onclick="pick('${esc(t.id)}')"><div class="th">${img?`<img src="${esc(img)}" alt="" loading="lazy" onerror="this.parentElement.textContent='${emo(t.common_name)}'">`:emo(t.common_name)}</div><div><div class="n">${esc(t.common_name||'Tree')}</div><div class="s">${esc(t.scientific_name||'')}</div><div class="b">by ${esc(t._by)}</div></div></div>`;
+  }).join('');
+}
+function pick(id){const t=trees.find(x=>String(x.id)===String(id));if(t)openTree(t,true);}
+function fitAll(){
+  const pts=trees.map(t=>[t.latitude,t.longitude]);
+  if(pts.length>1)map.fitBounds(L.latLngBounds(pts),{padding:[40,40],maxZoom:14});
+  else if(pts.length===1)map.setView(pts[0],14);
+}
+function goDelhi(){map.flyTo(DELHI,12,{duration:.9});}
+load().catch(()=>{document.getElementById('list').innerHTML='<div class="empty">Could not load trees.</div>';});
+</script>
+</body>
+</html>
