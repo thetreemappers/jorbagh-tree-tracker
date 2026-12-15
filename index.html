@@ -571,7 +571,7 @@ function initHeroMap(trees){
   L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{maxZoom:20,attribution:''}).addTo(heroMap);
   const delhiTrees=trees.filter(t=>t.latitude>28.3&&t.latitude<28.9&&t.longitude>76.8&&t.longitude<77.6);
   const heroTrees=delhiTrees.length?delhiTrees:trees;
-  heroTrees.forEach(t=>{L.circleMarker([t.latitude,t.longitude],{radius:gr(t.trunk_diameter||30),fillColor:gc(t.common_name),fillOpacity:.95,color:'transparent',weight:0}).addTo(heroMap);});
+  heroTrees.forEach(t=>{L.circleMarker([t.latitude,t.longitude],{radius:(t.trunk_diameter||30)<30?3:(t.trunk_diameter||30)<60?4:(t.trunk_diameter||30)<90?5:6,fillColor:gc(t.common_name),fillOpacity:.85,color:'#ffffff',weight:.6,opacity:.8}).addTo(heroMap);});
   if(heroTrees.length>0)heroMap.fitBounds(L.latLngBounds(heroTrees.map(t=>[t.latitude,t.longitude])),{padding:[40,40],maxZoom:14});
   else heroMap.setView([28.6139,77.2090],12);
 }
