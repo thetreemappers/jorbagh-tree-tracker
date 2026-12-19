@@ -690,7 +690,7 @@ function photoError(img){
   }
 }
 function buildPhotoGallery(t){
-  const photos=[{url:t.photo_url,label:'🌳 Main Photo'},{url:t.photo_spring,label:'🌸 Spring'},{url:t.photo_summer,label:'☀️ Summer'},{url:t.photo_winter,label:'❄️ Winter'}].filter(p=>p.url);
+  const photos=[{url:t.photo_url,label:'🌳 Main Photo'},{url:t.photo_leaf,label:'🍃 Leaf'},{url:t.photo_spring,label:'🌸 Spring'},{url:t.photo_summer,label:'☀️ Summer'},{url:t.photo_winter,label:'❄️ Winter'}].filter(p=>p.url);
   let gallery=document.getElementById('tpc-gallery');
   if(!gallery){gallery=document.createElement('div');gallery.id='tpc-gallery';gallery.className='photo-gallery';document.getElementById('tree-popup').insertBefore(gallery,document.getElementById('tree-popup').firstChild);}
   if(!photos.length){gallery.style.display='none';return;}

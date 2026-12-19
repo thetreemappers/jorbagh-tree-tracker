@@ -277,7 +277,7 @@ async function place(lat,lng){
 }
 
 async function load(){
-  const r=await (await fetch(`${SURL}/rest/v1/trees?select=id,common_name,scientific_name,latitude,longitude,owner_id,submitted_by,photo_url,condition,trunk_diameter,created_at&is_private=eq.false&order=created_at.desc`,{headers:H})).json();
+  const r=await (await fetch(`${SURL}/rest/v1/trees?select=id,common_name,scientific_name,latitude,longitude,owner_id,submitted_by,photo_url,photo_leaf,condition,trunk_diameter,created_at&is_private=eq.false&order=created_at.desc`,{headers:H})).json();
   let names={};
   try{const pr=await (await fetch(`${SURL}/rest/v1/profiles?select=id,full_name`,{headers:H})).json();if(Array.isArray(pr))pr.forEach(p=>{if(p.full_name)names[p.id]=p.full_name;});}catch(e){}
   trees=(Array.isArray(r)?r:[]).filter(t=>t.latitude!=null&&t.longitude!=null&&Math.abs(t.latitude)<=90&&Math.abs(t.longitude)<=180).map(t=>{
@@ -317,7 +317,8 @@ async function openTree(t,fly){
   selected=t.id;renderList(true);
   const img=safeUrl(t.photo_url);
   const body=(img?`<img class="pp-img" src="${esc(img)}" alt="">`:`<div class="pp-img">${emo(t.common_name)}</div>`)+
-    `<div class="pp-body"><div class="pp-name">${esc(t.common_name||'Tree')}</div><div class="pp-sci">${esc(t.scientific_name||'')}</div>`+
+    `<div class="pp-body"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><div style="flex:1;min-width:0"><div class="pp-name">${esc(t.common_name||'Tree')}</div><div class="pp-sci" style="margin-bottom:0">${esc(t.scientific_name||'')}</div></div>`+
+    (safeUrl(t.photo_leaf)?`<div style="text-align:center;flex-shrink:0"><img src="${esc(safeUrl(t.photo_leaf))}" alt="Leaf" style="width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--border);cursor:zoom-in" onclick="window.open(this.src)"><div style="font-size:10px;color:var(--text3);margin-top:2px">Leaf</div></div>`:'')+`</div>`+
     `<div class="pp-row"><span>Added by</span><span>${esc(t._by)}</span></div>`+
     `<div class="pp-row"><span>Condition</span><span>${esc(t.condition||'Good')}</span></div>`+
     (t.trunk_diameter?`<div class="pp-row"><span>Trunk</span><span>${esc(t.trunk_diameter)} cm</span></div>`:'')+

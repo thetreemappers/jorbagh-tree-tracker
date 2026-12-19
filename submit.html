@@ -239,6 +239,14 @@ textarea{resize:vertical;min-height:80px;}
       <input type="file" id="f-photo-main" accept="image/*" style="display:none" onchange="onMainPhoto(this)">
     </div>
     <div class="field">
+      <label>Leaf Photo <span style="font-weight:400;color:var(--text3)">(optional)</span></label>
+      <label for="f-leaf" style="display:flex;align-items:center;gap:14px;cursor:pointer;border:2px dashed var(--border);border-radius:12px;padding:12px 14px;background:var(--parchment);">
+        <div id="leaf-box" style="width:64px;height:64px;border-radius:10px;background:#fff;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden;flex-shrink:0"><span id="leaf-icon">🍃</span><img id="leaf-preview" alt="Leaf" style="display:none;width:100%;height:100%;object-fit:cover"></div>
+        <div><div style="font-size:14px;font-weight:600;color:var(--text)" id="leaf-title">Add a photo of one leaf</div><div style="font-size:12px;color:var(--text3);line-height:1.45;margin-top:2px">Place a single leaf on a plain light surface and shoot from above. It helps people recognise the tree.</div></div>
+      </label>
+      <input type="file" id="f-leaf" accept="image/*" style="display:none" onchange="onLeafPhoto(this)">
+    </div>
+    <div class="field">
       <label>Seasonal Photos <span style="font-weight:400;color:var(--text3)">(optional)</span></label>
       <div class="season-grid">
         <div class="season-item"><label for="f-spring"><img id="prev-spring" class="season-preview" alt="Spring"><span class="season-icon" id="icon-spring">🌸</span><span class="season-name">Spring</span><span class="season-tap" id="tap-spring">Tap to add</span></label><input type="file" id="f-spring" accept="image/*" style="display:none" onchange="onSeasonPhoto(this,'spring')"></div>
@@ -373,6 +381,16 @@ function onMainPhoto(input){
   reader.onload=e=>{const img=document.getElementById('main-preview');img.src=e.target.result;img.style.display='block';ph.style.display='none';changeBar.style.display='block';};
   reader.readAsDataURL(file);
 }
+let leafFile=null;
+function onLeafPhoto(input){
+  const file=input.files[0];if(!file) return;
+  leafFile=file;
+  document.getElementById('leaf-title').textContent='✅ Leaf photo added (tap to change)';
+  if(isHeicFile(file)){document.getElementById('leaf-icon').textContent='✅';return;}
+  const reader=new FileReader();
+  reader.onload=e=>{const img=document.getElementById('leaf-preview');img.src=e.target.result;img.style.display='block';document.getElementById('leaf-icon').style.display='none';};
+  reader.readAsDataURL(file);
+}
 function onSeasonPhoto(input,season){
   const file=input.files[0];if(!file) return;
   seasonFiles[season]=file;
@@ -408,12 +426,13 @@ async function submitTree(){
   if(!name){alert('Please enter a common name or a scientific name');document.getElementById('f-common').focus();return;}
   if(isNaN(lat)||isNaN(lng)){const pb=document.getElementById('loc-picker-btn');pb.textContent='📍 Please set location first!';pb.style.background='#e8a820';setTimeout(()=>{pb.textContent='📍 Set Tree Location on Map';pb.style.background='';},3000);pb.scrollIntoView({behavior:'smooth',block:'center'});return;}
   btn.disabled=true;
-  let photoUrl=null,photoSpring=null,photoSummer=null,photoWinter=null,photoAutumn=null;
-  const uploads=[{file:mainFile,label:'main'},{file:seasonFiles.spring,label:'spring'},{file:seasonFiles.summer,label:'summer'},{file:seasonFiles.winter,label:'winter'},{file:seasonFiles.autumn,label:'autumn'}].filter(u=>u.file);
+  let photoUrl=null,photoLeaf=null,photoSpring=null,photoSummer=null,photoWinter=null,photoAutumn=null;
+  const uploads=[{file:mainFile,label:'main'},{file:leafFile,label:'leaf'},{file:seasonFiles.spring,label:'spring'},{file:seasonFiles.summer,label:'summer'},{file:seasonFiles.winter,label:'winter'},{file:seasonFiles.autumn,label:'autumn'}].filter(u=>u.file);
   for(let i=0;i<uploads.length;i++){
     btn.textContent='📷 Uploading photo '+(i+1)+'/'+uploads.length+'...';
     const url=await uploadPhoto(uploads[i].file);
     if(uploads[i].label==='main')photoUrl=url;
+    else if(uploads[i].label==='leaf')photoLeaf=url;
     else if(uploads[i].label==='spring')photoSpring=url;
     else if(uploads[i].label==='summer')photoSummer=url;
     else if(uploads[i].label==='winter')photoWinter=url;
@@ -430,7 +449,7 @@ async function submitTree(){
     condition:selectedCond,
     notes:document.getElementById('f-notes').value.trim()||null,
     submitted_by:document.getElementById('f-name').value.trim()||'Anonymous',
-    photo_url:photoUrl,photo_spring:photoSpring,photo_summer:photoSummer,photo_winter:photoWinter,
+    photo_url:photoUrl,photo_leaf:photoLeaf,photo_spring:photoSpring,photo_summer:photoSummer,photo_winter:photoWinter,
     is_private:isPrivate,
     owner_id:window._currentUserId||null
   };
@@ -460,7 +479,8 @@ function resetForm(){
   document.getElementById('main-change').style.display='none';
   document.getElementById('success-img').style.display='none';
   ['spring','summer','winter','autumn'].forEach(s=>{document.getElementById('prev-'+s).style.display='none';document.getElementById('icon-'+s).style.display='block';document.getElementById('tap-'+s).textContent='Tap to add';});
-  mainFile=null;seasonFiles={spring:null,summer:null,winter:null,autumn:null};
+  mainFile=null;leafFile=null;seasonFiles={spring:null,summer:null,winter:null,autumn:null};
+  document.getElementById('leaf-preview').style.display='none';document.getElementById('leaf-icon').style.display='';document.getElementById('leaf-icon').textContent='🍃';document.getElementById('leaf-title').textContent='Add a photo of one leaf';
   document.querySelectorAll('.sp-chip').forEach(c=>c.classList.remove('active'));
   selectedCond='Good';document.querySelectorAll('.cond-btn').forEach(b=>b.classList.remove('active'));document.querySelector('.cond-btn.good').classList.add('active');
   setVis('public');

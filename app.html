@@ -262,6 +262,14 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
       <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="previewPhoto(this)">
     </div>
     <div class="form-group">
+      <label class="form-label">Leaf photo <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></label>
+      <div class="photo-upload" style="height:84px;flex-direction:row;justify-content:flex-start;padding:0 16px;gap:14px;text-align:left" onclick="document.getElementById('leaf-input').click()">
+        <div class="photo-upload-icon" id="leaf-icon">🍃</div>
+        <span id="leaf-text" style="line-height:1.4">One leaf on a plain light surface, shot from above. Helps people recognise the tree.</span>
+      </div>
+      <input type="file" id="leaf-input" accept="image/*" style="display:none" onchange="previewLeaf(this)">
+    </div>
+    <div class="form-group">
       <label class="form-label">Species</label>
       <select class="form-select" id="add-species">
         <option value="">Select species</option>
@@ -561,7 +569,8 @@ function openSheet(t){
     :`<span style="font-size:56px">${emoji}</span>`;
   document.getElementById('sheet-name').textContent=t.common_name+(t.is_private?' 🔒':'');
   document.getElementById('sheet-sci').textContent=t.scientific_name||'';
-  document.getElementById('sheet-tags').innerHTML=`<span class="stag">${t.condition||'Good'}</span>${t.trunk_diameter?`<span class="stag">${t.trunk_diameter}cm trunk</span>`:''}`;
+  document.getElementById('sheet-tags').innerHTML=`<span class="stag">${t.condition||'Good'}</span>${t.trunk_diameter?`<span class="stag">${t.trunk_diameter}cm trunk</span>`:''}`+
+    (t.photo_leaf?`<div style="width:100%;display:flex;align-items:center;gap:12px;margin-top:8px"><img src="${t.photo_leaf}" alt="Leaf" onclick="openPhoto('${t.photo_leaf}')" style="width:64px;height:64px;object-fit:cover;border-radius:12px;border:0.5px solid var(--border)"><div><div style="font-size:13px;font-weight:600">Leaf</div><div style="font-size:12px;color:var(--text3)">Tap to enlarge</div></div></div>`:'');
   const rows=[['Submitted by',t.submitted_by||'Anonymous'],['Height',t.height?t.height+'m':'—'],['Location',t.location_name||'—'],['Notes',t.notes||'—']];
   document.getElementById('sheet-rows').innerHTML=rows.map(([l,v])=>`<div class="sheet-row"><span class="sheet-row-label">${l}</span><span class="sheet-row-val">${v}</span></div>`).join('');
   document.getElementById('sheet-overlay').classList.add('open');
@@ -587,6 +596,17 @@ function setVis(v,btn){addVis=v;document.querySelectorAll('.vis-btn').forEach(b=
 function previewPhoto(input){
   if(input.files[0]){document.getElementById('photo-icon').textContent='✅';document.getElementById('photo-text').textContent=input.files[0].name;}
 }
+function previewLeaf(input){
+  if(input.files[0]){document.getElementById('leaf-icon').textContent='✅';document.getElementById('leaf-text').textContent=input.files[0].name;}
+}
+async function uploadFile(file){
+  if(!file)return null;
+  const ext=file.name.split('.').pop();
+  const path=`trees/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
+  const {error:ue}=await SB.storage.from('tree-photos').upload(path,file,{contentType:file.type,upsert:false});
+  if(ue)return null;
+  return SB.storage.from('tree-photos').getPublicUrl(path).data.publicUrl;
+}
 function getLocation(){
   if(!navigator.geolocation){alert('Geolocation not supported');return;}
   navigator.geolocation.getCurrentPosition(p=>{
@@ -604,15 +624,9 @@ async function submitTree(){
   const btn=document.querySelector('.btn-submit');
   btn.textContent='Adding...';btn.disabled=true;
   try{
-    const file=document.getElementById('photo-input').files[0];
-    let photo_url=null;
-    if(file){
-      const ext=file.name.split('.').pop();
-      const path=`trees/${Date.now()}.${ext}`;
-      const {error:ue}=await SB.storage.from('tree-photos').upload(path,file,{contentType:file.type,upsert:false});
-      if(!ue){const {data}=SB.storage.from('tree-photos').getPublicUrl(path);photo_url=data.publicUrl;}
-    }
-    const body={common_name:species,scientific_name:document.getElementById('add-sci').value||null,trunk_diameter:document.getElementById('add-trunk').value||null,condition:document.getElementById('add-condition').value,latitude:lat,longitude:lng,notes:document.getElementById('add-notes').value||null,is_private:addVis==='private',owner_id:myUserId,submitted_by:session.user.email,photo_url};
+    const photo_url=await uploadFile(document.getElementById('photo-input').files[0]);
+    const photo_leaf=await uploadFile(document.getElementById('leaf-input').files[0]);
+    const body={common_name:species,scientific_name:document.getElementById('add-sci').value||null,trunk_diameter:document.getElementById('add-trunk').value||null,condition:document.getElementById('add-condition').value,latitude:lat,longitude:lng,notes:document.getElementById('add-notes').value||null,is_private:addVis==='private',owner_id:myUserId,submitted_by:session.user.email,photo_url,photo_leaf};
     const r=await fetch(`${SURL}/rest/v1/trees`,{method:'POST',headers:{'apikey':SKEY,'Authorization':'Bearer '+session.access_token,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify(body)});
     if(!r.ok)throw new Error(await r.text());
     btn.textContent='✅ Added!';
